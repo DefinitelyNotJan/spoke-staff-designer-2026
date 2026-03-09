@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Jan Lönnqvist — Staff Designer, Web & Brand — Spoke</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --red: #BD2426;
+  --red-soft: rgba(189,36,38,0.06);
+  --red-glow: rgba(189,36,38,0.20);
+  --dark: #1A1A1A;
+  --text: #404040;
+  --muted: #777;
+  --light: #AAA;
+  --line: #EBEBEB;
+  --bg: #F7F7F5;
+  --surface: #FFFFFF;
+  --sans: 'Source Sans 3', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { font-size:16px; -webkit-font-smoothing:antialiased; }
+body { background:var(--bg); color:var(--text); font-family:var(--sans); overflow-x:hidden; }
+
+/* -- Map -- */
+#map {
+  position:fixed; inset:0; z-index:1;
+}
+.leaflet-control-attribution { font-size:9px !important; opacity:0.6; }
+.leaflet-control-zoom { display:none !important; }
+
+/* -- Scroll spacer -- */
+#scroll-spacer { height:700vh; position:relative; z-index:0; }
+
+/* -- Info Panel -- */
+#info-panel {
+  position:fixed; top:0; left:0; bottom:0; width:400px; z-index:10;
+  background:var(--surface);
+  box-shadow:2px 0 20px rgba(0,0,0,0.06);
+  overflow-y:auto;
+  transform:translateX(-100%);
+  transition:transform 0.6s cubic-bezier(.16,1,.3,1);
+}
+#info-panel.visible { transform:translateX(0); }
+#info-panel::-webkit-scrollbar { width:5px; }
+#info-panel::-webkit-scrollbar-thumb { background:var(--line); border-radius:3px; }
+
+/* -- Panel Header -- */
+.panel-hero {
+  padding:28px 24px 22px;
+  border-bottom:1px solid var(--line);
+}
+.panel-logo { height:22px; margin-bottom:18px; display:block; }
+.panel-name {
+  font-size:22px; font-weight:700; color:var(--dark); line-height:1.2; margin-bottom:2px;
+}
+.panel-role {
+  font-size:13px; font-weight:600; color:var(--red); margin-bottom:14px;
+}
+.panel-meta {
+  display:flex; align-items:center; gap:6px;
+  font-size:13px; color:var(--muted); margin-bottom:14px;
+  flex-wrap:wrap;
+}
+.panel-meta .stars { color:#F4B400; font-size:15px; letter-spacing:1px; }
+.panel-meta .sep { color:var(--line); }
+.panel-tags { display:flex; flex-wrap:wrap; gap:5px; }
+.panel-tag {
+  font-size:11px; font-weight:600; padding:3px 10px;
+  border-radius:20px; border:1px solid var(--line); color:var(--muted);
+}
+.panel-tag.on { border-color:var(--red); color:var(--red); background:var(--red-soft); }
+
+/* -- Actions row -- */
+.panel-actions {
+  display:flex; gap:0; padding:0; border-bottom:1px solid var(--line);
+}
+.action-btn {
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:5px;
+  font-size:11px; font-weight:600; color:var(--red);
+  text-decoration:none; padding:14px 8px;
+  border-right:1px solid var(--line);
+  transition:background .15s;
+}
+.action-btn:last-child { border-right:none; }
+.action-btn:hover { background:var(--red-soft); }
+.action-btn svg { width:18px; height:18px; }
+
+/* -- Sections -- */
+.panel-section {
+  padding:18px 24px;
+  border-bottom:1px solid var(--line);
+}
+.panel-section:last-child { border-bottom:none; }
+.ps-title {
+  font-size:10px; font-weight:700; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--light); margin-bottom:12px;
+}
+
+/* -- Info rows -- */
+.info-row {
+  display:flex; align-items:flex-start; gap:12px; padding:7px 0;
+}
+.info-row svg { width:16px; height:16px; color:var(--light); flex-shrink:0; margin-top:3px; }
+.info-row-text { font-size:13px; line-height:1.5; color:var(--text); }
+.info-row-text a { color:var(--red); text-decoration:none; }
+.info-row-text a:hover { text-decoration:underline; }
+.info-row-sub { font-size:11px; color:var(--light); }
+
+/* -- Experience -- */
+.exp-item { padding:12px 0; border-bottom:1px solid var(--line); }
+.exp-item:last-child { border-bottom:none; }
+.exp-top { display:flex; justify-content:space-between; align-items:baseline; }
+.exp-co { font-size:14px; font-weight:700; color:var(--dark); }
+.exp-yr { font-size:11px; color:var(--light); }
+.exp-role { font-size:12px; font-weight:600; color:var(--red); margin:2px 0; }
+.exp-desc { font-size:12px; line-height:1.55; color:var(--muted); }
+
+/* -- Skills -- */
+.skills-wrap { display:flex; flex-wrap:wrap; gap:5px; }
+.sk {
+  font-size:12px; color:var(--text); padding:5px 10px;
+  background:var(--bg); border-radius:4px;
+}
+
+/* -- Why -- */
+.why-item {
+  padding:8px 0; font-size:13px; line-height:1.55; color:var(--text);
+  display:flex; gap:10px;
+}
+.why-n { font-size:11px; font-weight:800; color:var(--red); min-width:18px; margin-top:1px; }
+.why-item strong { font-weight:700; }
+
+/* -- Bottom bar -- */
+#bot-bar {
+  position:fixed; bottom:0; left:0; right:0; z-index:20;
+  background:var(--surface); border-top:1px solid var(--line);
+  padding:10px 24px 10px 424px;
+  display:flex; align-items:center; gap:16px;
+  transform:translateY(100%);
+  transition:transform 0.5s cubic-bezier(.16,1,.3,1);
+}
+#bot-bar.visible { transform:translateY(0); }
+.bar-label { font-size:12px; font-weight:600; color:var(--dark); white-space:nowrap; }
+.bar-track { flex:1; height:4px; background:var(--line); border-radius:2px; overflow:hidden; }
+.bar-fill { height:100%; background:var(--red); border-radius:2px; width:0%; transition:width .25s; }
+.bar-eta { font-size:11px; color:var(--muted); white-space:nowrap; }
+
+/* -- Scroll hint -- */
+#hint {
+  position:fixed; bottom:40px; left:50%; transform:translateX(-50%); z-index:15;
+  background:var(--surface); padding:10px 22px; border-radius:24px;
+  box-shadow:0 2px 12px rgba(0,0,0,0.1);
+  font-size:13px; font-weight:600; color:var(--dark);
+  display:flex; align-items:center; gap:8px;
+  transition:opacity .4s, transform .4s;
+}
+#hint.hide { opacity:0; transform:translateX(-50%) translateY(10px); pointer-events:none; }
+#hint svg { animation:bob 1.4s ease infinite; }
+@keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(3px)} }
+
+/* -- Custom map markers -- */
+.marker-stop {
+  width:12px; height:12px; border-radius:50%;
+  border:2px solid #FFF; box-shadow:0 1px 4px rgba(0,0,0,0.2);
+  transition:background .3s, transform .3s;
+}
+.marker-stop.reached { background:var(--red); transform:scale(1.15); }
+.marker-stop.pending { background:var(--light); }
+
+.marker-endpoint {
+  width:32px; height:32px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 2px 8px rgba(0,0,0,0.2);
+  font-size:14px; font-weight:800; color:#FFF;
+  font-family:var(--sans);
+  transition:background .3s;
+}
+.marker-endpoint.origin { background:var(--dark); }
+.marker-endpoint.dest { background:var(--red); }
+.marker-endpoint.dest.reached { background:var(--red); animation:pulse 1.5s ease infinite; }
+
+.marker-truck {
+  width:36px; height:36px; border-radius:50%;
+  background:var(--red);
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 2px 10px rgba(189,36,38,0.4);
+  font-size:16px; color:#FFF;
+  transition:transform .1s;
+}
+
+.stop-tooltip {
+  background:var(--surface); color:var(--dark);
+  font-family:var(--sans); font-size:12px; font-weight:600;
+  padding:6px 10px; border-radius:6px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.1);
+  border:none;
+  white-space:nowrap;
+}
+.stop-tooltip::before { display:none; }
+.leaflet-tooltip-top.stop-tooltip::before { display:none; }
+
+@keyframes pulse {
+  0% { box-shadow:0 0 0 0 rgba(189,36,38,0.4); }
+  70% { box-shadow:0 0 0 14px rgba(189,36,38,0); }
+  100% { box-shadow:0 0 0 0 rgba(189,36,38,0); }
+}
+
+/* -- Responsive -- */
+@media (max-width:900px) {
+  #info-panel {
+    width:100%; top:auto; bottom:0; max-height:55vh;
+    transform:translateY(100%);
+    box-shadow:0 -2px 20px rgba(0,0,0,0.08);
+    border-radius:14px 14px 0 0;
+  }
+  #info-panel.visible { transform:translateY(0); }
+  #bot-bar { padding-left:24px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Map -->
+<div id="map"></div>
+
+<!-- Scroll hint -->
+<div id="hint">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="var(--red)" stroke-width="1.5"/><path d="M8 5v6M6 9l2 2 2-2" stroke="var(--red)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Scroll to start delivery
+</div>
+
+<!-- Info Panel -->
+<div id="info-panel">
+  <div class="panel-hero">
+    <img class="panel-logo" src="https://cdn.brandfetch.io/idmFm4e42n/theme/light/logo.svg?c=1dxbfHSJFAPEGdCLU4o5B" alt="Spoke" onerror="this.onerror=null;this.src='https://cdn.brandfetch.io/idmFm4e42n/w/400/h/100/theme/light/logo.png?c=1dxbfHSJFAPEGdCLU4o5B';this.style.height='20px';">
+    <div class="panel-name">Jan Lönnqvist</div>
+    <div class="panel-role">Staff Designer, Web & Brand</div>
+    <div class="panel-meta">
+      <span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+      <span>13 years</span>
+      <span class="sep">&#183;</span>
+      <span>40+ markets</span>
+      <span class="sep">&#183;</span>
+      <span>Brand & Web</span>
+    </div>
+    <div class="panel-tags">
+      <span class="panel-tag on">Brand Design</span>
+      <span class="panel-tag on">Web</span>
+      <span class="panel-tag">Design Systems</span>
+      <span class="panel-tag">Motion</span>
+      <span class="panel-tag">AI Workflows</span>
+      <span class="panel-tag">Last Mile</span>
+    </div>
+  </div>
+
+  <div class="panel-actions">
+    <a class="action-btn" href="https://definitelynotjan.github.io/Portfolio/" target="_blank">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
+      Portfolio
+    </a>
+    <a class="action-btn" href="mailto:jan.lonnqvist@windowslive.com">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      Email
+    </a>
+    <a class="action-btn" href="tel:+31619584748">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+      Call
+    </a>
+    <a class="action-btn" href="https://www.linkedin.com/in/jan-lonnqvist" target="_blank">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-4 0v7h-4v-7a6 6 0 016-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+      LinkedIn
+    </a>
+  </div>
+
+  <div class="panel-section">
+    <div class="info-row">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <div><div class="info-row-text">The Netherlands</div><div class="info-row-sub">Location</div></div>
+    </div>
+    <div class="info-row">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+      <div><div class="info-row-text">Finnish (native), English (fluent)</div><div class="info-row-sub">Languages</div></div>
+    </div>
+    <div class="info-row">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+      <div><div class="info-row-text">Last-mile delivery design (BetterMile/GLS)</div><div class="info-row-sub">Industry experience</div></div>
+    </div>
+  </div>
+
+  <div class="panel-section">
+    <div class="ps-title">Experience</div>
+    <div class="exp-item">
+      <div class="exp-top"><span class="exp-co">GLS Group</span><span class="exp-yr">2024 — Now</span></div>
+      <div class="exp-role">Group Graphic Designer</div>
+      <div class="exp-desc">Brand design systems across 40+ European countries. Digital campaigns, ecommerce, social. AI-integrated workflows. Works with BetterMile last-mile solution daily.</div>
+    </div>
+    <div class="exp-item">
+      <div class="exp-top"><span class="exp-co">DHL</span><span class="exp-yr">2024</span></div>
+      <div class="exp-role">Senior Graphic Designer</div>
+      <div class="exp-desc">Multi-market campaign design across 12+ countries. Performance-focused assets within strict brand guidelines.</div>
+    </div>
+    <div class="exp-item">
+      <div class="exp-top"><span class="exp-co">Rituals</span><span class="exp-yr">2022 — 2024</span></div>
+      <div class="exp-role">Visual Specialist</div>
+      <div class="exp-desc">Premium brand visual design. In-store campaign visuals, packaging. Clean, restrained design at scale.</div>
+    </div>
+    <div class="exp-item">
+      <div class="exp-top"><span class="exp-co">HelloFresh</span><span class="exp-yr">2022</span></div>
+      <div class="exp-role">Creative / DTP Lead</div>
+      <div class="exp-desc">High-volume production across Benelux and France. Fast iteration, strict deadlines.</div>
+    </div>
+    <div class="exp-item">
+      <div class="exp-top"><span class="exp-co">IKEA Group</span><span class="exp-yr">2019 — 2020</span></div>
+      <div class="exp-role">Graphic Artist</div>
+      <div class="exp-desc">One of the world's most controlled brand systems. Global standards, strict guidelines.</div>
+    </div>
+    <div class="exp-item">
+      <div class="exp-top"><span class="exp-co">Valve</span><span class="exp-yr">2019</span></div>
+      <div class="exp-role">Art Director</div>
+      <div class="exp-desc">Art direction, concept development, visual direction across digital and print.</div>
+    </div>
+  </div>
+
+  <div class="panel-section">
+    <div class="ps-title">Tools & Skills</div>
+    <div class="skills-wrap">
+      <span class="sk">Figma</span>
+      <span class="sk">Illustrator</span>
+      <span class="sk">Photoshop</span>
+      <span class="sk">InDesign</span>
+      <span class="sk">After Effects</span>
+      <span class="sk">Premiere Pro</span>
+      <span class="sk">AI Tools</span>
+      <span class="sk">Design Systems</span>
+      <span class="sk">Brand Identity</span>
+      <span class="sk">Web Design</span>
+      <span class="sk">Motion</span>
+      <span class="sk">HTML/CSS</span>
+    </div>
+  </div>
+
+  <div class="panel-section">
+    <div class="ps-title">Why Spoke</div>
+    <div class="why-item">
+      <span class="why-n">01</span>
+      <div><strong>Last-mile experience.</strong> I work with BetterMile at GLS daily. I understand the logistics product, the user, and the design challenges of delivery software.</div>
+    </div>
+    <div class="why-item">
+      <span class="why-n">02</span>
+      <div><strong>Brand systems at scale.</strong> 40+ countries at GLS, strict guidelines at IKEA and Rituals. I build design systems that hold up across every touchpoint.</div>
+    </div>
+    <div class="why-item">
+      <span class="why-n">03</span>
+      <div><strong>Web and digital native.</strong> From campaign pages to full brand websites, I design and build for the web with clean, functional aesthetics.</div>
+    </div>
+    <div class="why-item">
+      <span class="why-n">04</span>
+      <div><strong>Speed and craft.</strong> HelloFresh taught me velocity, Rituals taught me restraint. I balance both every day.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom bar -->
+<div id="bot-bar">
+  <div class="bar-label" id="bar-label">Picking up application...</div>
+  <div class="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
+  <div class="bar-eta" id="bar-eta">Scroll to deliver</div>
+</div>
+
+<!-- Scroll spacer -->
+<div id="scroll-spacer"></div>
+
+<script>
+// -- Route: Loviisa -> Helsinki -> Turku -> Amsterdam -> London (Spoke HQ) --
+const routeCoords = [
+  // Loviisa, Finland (origin)
+  [60.4566, 26.2250],
+  [60.4500, 26.1000],
+  [60.4200, 25.9000],
+  [60.3900, 25.7000],
+  [60.3500, 25.5000],
+  [60.3200, 25.3000],
+  [60.2800, 25.1000],
+  // Helsinki
+  [60.1699, 24.9384],
+  [60.1600, 24.8000],
+  [60.1500, 24.6000],
+  [60.2000, 24.3000],
+  [60.2500, 24.0000],
+  [60.3000, 23.5000],
+  [60.3500, 23.0000],
+  [60.4000, 22.5000],
+  // Turku
+  [60.4518, 22.2666],
+  [60.3000, 22.0000],
+  [59.8000, 21.0000],
+  [59.0000, 19.0000],
+  [58.0000, 16.0000],
+  [57.0000, 13.0000],
+  [56.0000, 11.0000],
+  [55.5000, 9.0000],
+  [54.5000, 7.0000],
+  [53.5000, 6.0000],
+  // Amsterdam
+  [52.3676, 4.9041],
+  [52.2000, 4.5000],
+  [52.0000, 3.5000],
+  [51.8000, 2.5000],
+  [51.6000, 1.5000],
+  [51.5500, 1.0000],
+  [51.5200, 0.5000],
+  [51.5100, 0.2000],
+  // London (Spoke HQ)
+  [51.4613, -0.3037],
+];
+
+// -- Stops along route --
+const stops = [
+  {idx: 0,  label: 'Loviisa, Finland — Where it started', type: 'origin'},
+  {idx: 7,  label: 'Helsinki — Production Precision (2013–2018)', type: 'stop'},
+  {idx: 15, label: 'Turku — Early Career Foundations', type: 'stop'},
+  {idx: 25, label: 'Amsterdam — Brand & Scale (2019–2024)', type: 'stop'},
+  {idx: 33, label: 'Spoke HQ, London — Destination', type: 'dest'},
+];
+
+// -- Map setup (Carto Positron for clean look) --
+const map = L.map('map', {
+  zoomControl: false,
+  scrollWheelZoom: false,
+  doubleClickZoom: false,
+  dragging: false,
+  keyboard: false,
+  touchZoom: false,
+  attributionControl: true,
+}).setView([55.5, 12], 5);
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+  subdomains: 'abcd',
+  maxZoom: 19,
+}).addTo(map);
+
+// -- Full route line (light, dashed) --
+const fullLine = L.polyline(routeCoords, {
+  color: '#BD2426',
+  weight: 3,
+  opacity: 0.15,
+  dashArray: '8 6',
+}).addTo(map);
+
+// -- Traveled route line (solid) --
+const traveledLine = L.polyline([], {
+  color: '#BD2426',
+  weight: 4,
+  opacity: 0.85,
+  lineCap: 'round',
+  lineJoin: 'round',
+}).addTo(map);
+
+// -- Stop markers --
+const stopMarkers = stops.map(s => {
+  const coord = routeCoords[s.idx];
+  let icon;
+
+  if (s.type === 'origin') {
+    icon = L.divIcon({
+      className: '',
+      html: '<div class="marker-endpoint origin">J</div>',
+      iconSize: [32, 32],
+      iconAnchor: [16, 16],
+    });
+  } else if (s.type === 'dest') {
+    icon = L.divIcon({
+      className: '',
+      html: '<div class="marker-endpoint dest" id="dest-marker">S</div>',
+      iconSize: [32, 32],
+      iconAnchor: [16, 16],
+    });
+  } else {
+    icon = L.divIcon({
+      className: '',
+      html: `<div class="marker-stop pending" id="stop-${s.idx}"></div>`,
+      iconSize: [12, 12],
+      iconAnchor: [6, 6],
+    });
+  }
+
+  const marker = L.marker(coord, {icon, interactive: false}).addTo(map);
+  // Stagger tooltip directions to avoid overlap in Finland
+  const dirs = {0: 'right', 7: 'left', 15: 'right', 25: 'top', 33: 'top'};
+  const offsets = {0: [12, 0], 7: [-12, 0], 15: [12, 0], 25: [0, -12], 33: [0, -12]};
+  marker.bindTooltip(s.label, {
+    className: 'stop-tooltip',
+    direction: dirs[s.idx] || 'top',
+    offset: offsets[s.idx] || [0, -12],
+    permanent: false,
+    opacity: 1,
+  });
+  return {marker, stop: s};
+});
+
+// -- Truck marker --
+const truckIcon = L.divIcon({
+  className: '',
+  html: '<div class="marker-truck">&#9658;</div>',
+  iconSize: [36, 36],
+  iconAnchor: [18, 18],
+});
+const truckMarker = L.marker(routeCoords[0], {icon: truckIcon, interactive: false, zIndexOffset: 1000}).addTo(map);
+
+// -- Interpolate position along route --
+function getPosition(t) {
+  t = Math.max(0, Math.min(1, t));
+  const idx = t * (routeCoords.length - 1);
+  const i = Math.floor(idx);
+  const f = idx - i;
+  if (i >= routeCoords.length - 1) return routeCoords[routeCoords.length - 1];
+  return [
+    routeCoords[i][0] + (routeCoords[i+1][0] - routeCoords[i][0]) * f,
+    routeCoords[i][1] + (routeCoords[i+1][1] - routeCoords[i][1]) * f,
+  ];
+}
+
+// -- UI refs --
+const panel = document.getElementById('info-panel');
+const botBar = document.getElementById('bot-bar');
+const barFill = document.getElementById('bar-fill');
+const barLabel = document.getElementById('bar-label');
+const barEta = document.getElementById('bar-eta');
+const hint = document.getElementById('hint');
+
+const statusTexts = [
+  'Picking up in Loviisa...',
+  'En route: Helsinki — Production',
+  'En route: Turku — Foundations',
+  'En route: Amsterdam — Brand & Scale',
+  'Approaching London...',
+  'Delivered to Spoke HQ!',
+];
+
+// -- Scroll handler --
+function onScroll() {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  const t = Math.min(1, window.scrollY / max);
+
+  // Panel + bar visibility
+  if (t > 0.015) {
+    panel.classList.add('visible');
+    botBar.classList.add('visible');
+    hint.classList.add('hide');
+  } else {
+    panel.classList.remove('visible');
+    botBar.classList.remove('visible');
+    hint.classList.remove('hide');
+  }
+
+  // Update traveled line
+  const currentIdx = t * (routeCoords.length - 1);
+  const wholeIdx = Math.floor(currentIdx);
+  const traveled = routeCoords.slice(0, wholeIdx + 1);
+  traveled.push(getPosition(t));
+  traveledLine.setLatLngs(traveled);
+
+  // Move truck
+  const pos = getPosition(t);
+  truckMarker.setLatLng(pos);
+
+  // Pan map to follow truck (offset for panel)
+  const panelOffset = window.innerWidth > 900 ? 200 : 0;
+  const point = map.latLngToContainerPoint(pos);
+  const target = map.containerPointToLatLng([point.x - panelOffset, point.y]);
+  map.panTo(pos, {animate: true, duration: 0.3, noMoveStart: true});
+
+  // Update stop markers
+  stopMarkers.forEach(({marker, stop}) => {
+    const stopT = stop.idx / (routeCoords.length - 1);
+    const reached = t >= stopT;
+    const el = document.getElementById(`stop-${stop.idx}`);
+    if (el) {
+      el.classList.toggle('reached', reached);
+      el.classList.toggle('pending', !reached);
+    }
+    if (stop.type === 'dest') {
+      const destEl = document.getElementById('dest-marker');
+      if (destEl && reached) destEl.classList.add('reached');
+    }
+    // Show tooltip when reached
+    if (reached && !marker._tooltipShown) {
+      marker.openTooltip();
+      marker._tooltipShown = true;
+    }
+  });
+
+  // Bottom bar
+  barFill.style.width = (t * 100) + '%';
+  const si = Math.min(5, Math.floor(t * 5.5));
+  barLabel.textContent = statusTexts[si];
+  if (t >= 1) {
+    barEta.textContent = 'Application delivered';
+  } else {
+    const rem = Math.max(1, Math.ceil((1 - t) * 13));
+    barEta.textContent = rem + ' years of experience remaining';
+  }
+}
+
+window.addEventListener('scroll', onScroll, {passive: true});
+window.addEventListener('resize', () => map.invalidateSize());
+
+// Fit map to route on load
+map.fitBounds(L.latLngBounds(routeCoords).pad(0.15));
+</script>
+</body>
+</html>
